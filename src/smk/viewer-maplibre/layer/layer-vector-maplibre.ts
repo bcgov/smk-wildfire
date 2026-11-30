@@ -129,6 +129,20 @@ function shrink( src: any, w: number, h: number ): HTMLCanvasElement {
     return canvas
 }
 
+/**
+ * MapLibre's loadImage decodes with createImageBitmap, which can't read an SVG.
+ * An <img> can, as Leaflet's marker did in 1.0.
+ */
+function loadImageElement( url: string ): Promise<HTMLImageElement> {
+    return new Promise( ( res, rej ) => {
+        const img = new Image()
+        img.crossOrigin = 'anonymous'
+        img.onload  = () => res( img )
+        img.onerror = () => rej( new Error( 'could not load ' + url ) )
+        img.src = url
+    } )
+}
+
 ;( VectorMapLibreLayer as any ).create = function ( layers: any[], _zIndex: number ) {
     if ( layers.length !== 1 ) throw new Error( 'only 1 config allowed' )
     const self  = this                   // viewer
@@ -301,8 +315,9 @@ function shrink( src: any, w: number, h: number ): HTMLCanvasElement {
         const screenRatio = () => self.map.getPixelRatio ? self.map.getPixelRatio() : ( window.devicePixelRatio || 1 )
 
         return Promise.resolve( self.map.loadImage( markerUrl ) )
-            .then( ( res: any ) => {
-                const img = res && res.data ? res.data : res
+            .then( ( res: any ) => res && res.data ? res.data : res )
+            .catch( () => loadImageElement( markerUrl ) )
+            .then( ( img: any ) => {
                 if ( !img || self.map.hasImage( iconImageId ) ) return
 
                 let madeFor = screenRatio()

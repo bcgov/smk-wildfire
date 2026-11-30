@@ -165,14 +165,58 @@ describe( 'markerUrl', () => {
         const viewer = fakeViewer()
         viewer.map.loadImage = () => Promise.reject( new Error( '404' ) )
         vi.spyOn( console, 'warn' ).mockImplementation( () => {} )
+        // jsdom never loads an <img>; a browser fires error for a 404.
+        vi.stubGlobal( 'Image', fakeImage( false ) )
 
-        const spec = await create( viewer, {
-            id: 'broken', style: { markerUrl: '/gone.png', markerSize: [ 24, 24 ] },
-        } )
+        try {
+            const spec = await create( viewer, {
+                id: 'broken', style: { markerUrl: '/gone.png', markerSize: [ 24, 24 ] },
+            } )
 
-        expect( layerById( spec, '_circle' ).type ).toBe( 'symbol' )
+            expect( layerById( spec, '_circle' ).type ).toBe( 'symbol' )
+            expect( viewer.images ).toEqual( {} )
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    } )
+
+    it( 'loads an SVG marker through an <img> when MapLibre cannot decode it', async () => {
+        const viewer = fakeViewer()
+        // MapLibre decodes with createImageBitmap, which can't read an SVG.
+        viewer.map.loadImage = () => Promise.reject( new Error( 'The source image could not be decoded.' ) )
+        vi.stubGlobal( 'Image', fakeImage( true ) )
+
+        try {
+            await create( viewer, {
+                id: 'svg', style: { markerUrl: '/incident.svg', markerSize: [ 30, 30 ] },
+            } )
+            await new Promise( r => setTimeout( r, 0 ) )
+
+            const added = Object.values( viewer.images ) as any[]
+            expect( added ).toHaveLength( 1 )
+            expect( added[ 0 ].img.src ).toBe( 'https://example.com/incident.svg' )
+        } finally {
+            vi.unstubAllGlobals()
+        }
     } )
 } )
+
+// An <img> that loads (a 60px square) or fails, as a browser's would.
+function fakeImage( loads: boolean ) {
+    return class {
+        width  = 60
+        height = 60
+        crossOrigin = ''
+        onload:  ( () => void ) | null = null
+        onerror: ( () => void ) | null = null
+        private url = ''
+        get src() { return this.url }
+        set src( url: string ) {
+            this.url = url
+            setTimeout( () => { loads ? this.onload?.() : this.onerror?.() } )
+        }
+    }
+}
 
 describe( 'useClustering and useHeatmap', () => {
     it( 'clusters the source when useClustering is true', async () => {
