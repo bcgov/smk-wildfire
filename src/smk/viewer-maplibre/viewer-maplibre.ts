@@ -73,6 +73,7 @@ ViewerMapLibre.prototype.initialize = function ( smk: any ) {
     this.viewerLayers     = {}      // id -> spec
     this.acetate          = {}
     this.mode             = '2d'    // '2d' | '3d'
+    this.globe            = !!( smk.viewer && smk.viewer.globe )    // 3D mode shows a globe
     this.demSourceId      = null
     this.demConfig        = Object.assign( {
         url:          DEFAULT_DEM_URL,
@@ -1335,6 +1336,7 @@ ViewerMapLibre.prototype.setMode = function ( mode: '2d' | '3d', opt: { animate?
         } catch ( e ) {
             console.warn( 'maplibre viewer: terrain not supported by this version', e )
         }
+        if ( this.globe ) showGlobe( this.map, true )
         this.map.dragRotate.enable()
         this.map.touchZoomRotate.enableRotation()
         this.map.keyboard.enableRotation()
@@ -1343,6 +1345,7 @@ ViewerMapLibre.prototype.setMode = function ( mode: '2d' | '3d', opt: { animate?
         this.mode = '3d'
     } else {
         try { this.map.setTerrain( null ) } catch { /* ignore */ }
+        if ( this.globe ) showGlobe( this.map, false )
         this.map.easeTo( { pitch: 0, bearing: 0, duration } )
         this.map.dragRotate.disable()
         this.map.touchZoomRotate.disableRotation()
@@ -1352,6 +1355,22 @@ ViewerMapLibre.prototype.setMode = function ( mode: '2d' | '3d', opt: { animate?
     }
 
     if ( typeof this.changedMode === 'function' ) this.changedMode( { mode: this.mode } )
+}
+
+/**
+ * The globe projection, with an atmosphere that fades as the view closes in,
+ * on a dark sky; or back to the flat Mercator map.
+ */
+export function showGlobe( map: any, on: boolean ) {
+    try {
+        map.setProjection( { type: on ? 'globe' : 'mercator' } )
+        map.setSky( on
+            ? { 'atmosphere-blend': [ 'interpolate', [ 'linear' ], [ 'zoom' ], 0, 1, 5, 1, 7, 0 ] }
+            : { 'atmosphere-blend': 0 } )
+    } catch ( e ) {
+        console.warn( 'maplibre viewer: globe not supported by this version', e )
+    }
+    map.getContainer().classList.toggle( 'smk-globe', on )
 }
 
 ViewerMapLibre.prototype.toggleMode = function () {

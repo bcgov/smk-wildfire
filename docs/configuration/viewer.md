@@ -23,6 +23,7 @@ Click on a property name for more information:
         <a href="#camera-sub-property"          >"camera"</a>:  null,
     },
     <a href="#mode-property"                    >"mode"</a>:        "2d",
+    <a href="#globe-property"                   >"globe"</a>:       false,
     <a href="#dem-property"                     >"dem"</a>: {
         <a href="#dem-property"                 >"url"</a>:          "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png",
         <a href="#dem-property"                 >"encoding"</a>:     "terrarium",
@@ -252,6 +253,14 @@ The MapLibre viewer in 2D mode ignores the camera, and uses the extent, center a
 [`"dem"` property](#dem-property) and the [camera](#camera-sub-property) of the location.
 The default is `"2d"`.  The `"mode"` tool (`{ "type": "mode", "enabled": true }`)
 adds an actionbar button that switches between the two.
+
+
+## Globe Property
+`"globe": Boolean`
+
+*MapLibre viewer only.*  `true` shows the map as a globe, with an atmosphere,
+while it is in [3D mode](#mode-property).  2D mode always shows a flat map.
+The default is `false`.
 
 
 ## Dem Property

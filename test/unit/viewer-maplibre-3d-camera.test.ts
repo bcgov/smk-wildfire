@@ -35,6 +35,10 @@ function fakeMap() {
         jumpTo( o: any )                   { map.calls.push( [ 'jumpTo', o ] ) },
         fitBounds( b: any )                { map.calls.push( [ 'fitBounds', b ] ) },
         setVerticalFieldOfView( f: number ) { map.fov = f },
+        setProjection( p: any )            { map.calls.push( [ 'setProjection', p ] ) },
+        setSky( _s: any )                  {},
+        classes: new Set<string>(),
+        getContainer: () => ( { classList: { toggle: ( c: string, on: boolean ) => on ? map.classes.add( c ) : map.classes.delete( c ) } } ),
         calculateCameraOptionsFromCameraLngLatAltRotation( ll: any, alt: number, bearing: number, pitch: number, roll?: number ) {
             return { from: { ll, alt, bearing, pitch, roll, fov: map.fov } }
         },
@@ -121,5 +125,23 @@ describe( 'setMode', () => {
         v.setMode( '2d' )
         expect( v.mode ).toBe( '2d' )
         expect( v.map.calls ).toEqual( [ [ 'setTerrain', null ], [ 'easeTo', { pitch: 0, bearing: 0, duration: 500 } ] ] )
+    } )
+
+    it( 'shows a globe in 3D when viewer.globe is set, and a flat map in 2D', () => {
+        const v = viewer( { camera } )
+        v.globe = true
+        v.setMode( '3d' )
+        expect( v.map.calls.find( ( c: any ) => c[ 0 ] === 'setProjection' )[ 1 ] ).toEqual( { type: 'globe' } )
+        expect( v.map.classes.has( 'smk-globe' ) ).toBe( true )
+        v.map.calls = []
+        v.setMode( '2d' )
+        expect( v.map.calls.find( ( c: any ) => c[ 0 ] === 'setProjection' )[ 1 ] ).toEqual( { type: 'mercator' } )
+        expect( v.map.classes.has( 'smk-globe' ) ).toBe( false )
+    } )
+
+    it( 'keeps the flat map in 3D without viewer.globe', () => {
+        const v = viewer( { camera } )
+        v.setMode( '3d' )
+        expect( v.map.calls.some( ( c: any ) => c[ 0 ] === 'setProjection' ) ).toBe( false )
     } )
 } )
