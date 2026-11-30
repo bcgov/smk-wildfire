@@ -31,6 +31,8 @@ const objs = [
     'esri/layers/WMSLayer',
     'esri/layers/BaseDynamicLayer',
     'esri/layers/GraphicsLayer',
+    'esri/layers/TileLayer',
+    'esri/layers/VectorTileLayer',
     'esri/renderers/ClassBreaksRenderer',
     'esri/Graphic',
     'esri/Color',
