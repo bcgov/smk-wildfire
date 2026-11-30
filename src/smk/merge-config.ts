@@ -223,6 +223,10 @@ export function arrayOfObjectMerge( key: string ): MergeStrategy {
         let b = deref( base )
         const s = deref( source )
 
+        // With no list to merge into, an item without a key is taken as it is,
+        // as SMK 1.0 did. Every Tool now merges into its type's defaults, so a
+        // layers display of keyless folders reaches here.
+        const noBase = !b
         if ( !b ) b = []
 
         if ( s === null ) {
@@ -241,7 +245,8 @@ export function arrayOfObjectMerge( key: string ): MergeStrategy {
         } )
 
         s.forEach( ( so: any ) => {
-            updateObjectSet( res, so, key, path )
+            if ( noBase && so != null && so[ key ] == null ) res.push( so )
+            else updateObjectSet( res, so, key, path )
         } )
 
         base[ 0 ][ base[ 1 ] ] = res
