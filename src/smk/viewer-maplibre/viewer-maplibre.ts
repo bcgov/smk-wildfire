@@ -153,6 +153,9 @@ ViewerMapLibre.prototype.initialize = function ( smk: any ) {
                 console.warn( 'maplibre:', err || e )
             } )
 
+            // viewer.mode '3d' opens on terrain, at the location's camera.
+            self.homeLocation = smk.viewer.location
+            if ( smk.viewer.mode === '3d' ) self.setMode( '3d', { animate: false } )
             self.setView( smk.viewer.location )
 
             if ( smk.viewer.baseMap ) {
@@ -881,6 +884,13 @@ ViewerMapLibre.prototype.setBasemap = function ( basemapId: string ) {
 ViewerMapLibre.prototype.setView = function ( opt: any ) {
     if ( !opt ) return
 
+    // In 3D a camera, as the esri3d viewer takes it, places the view.
+    // 2D keeps a flat, north-up map and so uses only the extent, center and zoom.
+    if ( this.mode === '3d' && opt.camera && opt.camera.position ) {
+        this.map.jumpTo( cameraOptions( this.map, opt.camera ) )
+        return
+    }
+
     if ( opt.extent ) {
         const bx = opt.extent
         this.map.fitBounds(
@@ -890,14 +900,56 @@ ViewerMapLibre.prototype.setView = function ( opt: any ) {
         return
     }
 
+    const turn = this.mode === '3d'
+        ? { pitch: opt.pitch != null ? opt.pitch : this.map.getPitch(), bearing: opt.bearing || 0 }
+        : {}
+
     if ( opt.center ) {
         this.map.jumpTo( {
             center: [ opt.center[ 0 ], opt.center[ 1 ] ],
             zoom:   opt.zoom != null ? opt.zoom : this.map.getZoom(),
+            ...turn,
         } )
     } else if ( opt.zoom != null ) {
-        this.map.setZoom( opt.zoom )
+        this.map.jumpTo( { zoom: opt.zoom, ...turn } )
     }
+}
+
+/**
+ * MapLibre camera options for an esri3d-style camera:
+ *   { position: { longitude, latitude, z }, tilt, heading, fov }
+ * z is metres above sea level, tilt is degrees from straight down, heading is
+ * degrees clockwise from north, and fov is ArcGIS's diagonal field of view.
+ */
+export function cameraOptions( map: any, camera: any ): any {
+    const p   = camera.position
+    const lng = p.longitude != null ? p.longitude : p.x
+    const lat = p.latitude  != null ? p.latitude  : p.y
+
+    if ( camera.fov && typeof map.setVerticalFieldOfView === 'function' ) {
+        const canvas = map.getCanvas()
+        map.setVerticalFieldOfView( verticalFov( camera.fov, canvas.clientWidth, canvas.clientHeight ) )
+    }
+
+    // Roll is passed: without it MapLibre returns roll: undefined, and jumpTo then fails in setRoll.
+    return map.calculateCameraOptionsFromCameraLngLatAltRotation(
+        [ lng, lat ], p.z || 0, camera.heading || 0, camera.tilt || 0, 0,
+    )
+}
+
+/** The vertical angle of a frame whose diagonal angle is `diagonal`, in degrees. */
+export function verticalFov( diagonal: number, width: number, height: number ): number {
+    if ( !( width > 0 ) || !( height > 0 ) ) return diagonal
+    const rad = Math.PI / 180
+    const half = Math.tan( diagonal * rad / 2 ) * height / Math.hypot( width, height )
+    return 2 * Math.atan( half ) / rad
+}
+
+/** The pitch 3D mode turns to: the start location's, else 60. */
+function pitchOf( location: any ): number {
+    if ( location && location.camera && location.camera.tilt != null ) return location.camera.tilt
+    if ( location && location.pitch != null ) return location.pitch
+    return 60
 }
 
 ViewerMapLibre.prototype.getView = function () {
@@ -1252,8 +1304,10 @@ ViewerMapLibre.prototype.getMode = function (): '2d' | '3d' {
     return this.mode
 }
 
-ViewerMapLibre.prototype.setMode = function ( mode: '2d' | '3d' ) {
+ViewerMapLibre.prototype.setMode = function ( mode: '2d' | '3d', opt: { animate?: boolean } = {} ) {
     if ( mode === this.mode ) return
+
+    const duration = opt.animate === false ? 0 : 500
 
     if ( mode === '3d' ) {
         const dem = this.demConfig || {
@@ -1285,11 +1339,11 @@ ViewerMapLibre.prototype.setMode = function ( mode: '2d' | '3d' ) {
         this.map.touchZoomRotate.enableRotation()
         this.map.keyboard.enableRotation()
         this.map.touchPitch?.enable()
-        this.map.easeTo( { pitch: 60, duration: 500 } )
+        this.map.easeTo( { pitch: pitchOf( this.homeLocation ), duration } )
         this.mode = '3d'
     } else {
         try { this.map.setTerrain( null ) } catch { /* ignore */ }
-        this.map.easeTo( { pitch: 0, bearing: 0, duration: 500 } )
+        this.map.easeTo( { pitch: 0, bearing: 0, duration } )
         this.map.dragRotate.disable()
         this.map.touchZoomRotate.disableRotation()
         this.map.keyboard.disableRotation()

@@ -20,7 +20,9 @@ Click on a property name for more information:
         <a href="#extent-sub-property"          >"extent"</a>:  [ -139.1782, 47.6039, -110.3533, 60.5939 ],
         <a href="#center-sub-property"          >"center"</a>:  [ -124.76575, 54.0989 ],
         <a href="#zoom-sub-property"            >"zoom"</a>:    5,
+        <a href="#camera-sub-property"          >"camera"</a>:  null,
     },
+    <a href="#mode-property"                    >"mode"</a>:        "2d",
     <a href="#dem-property"                     >"dem"</a>: {
         <a href="#dem-property"                 >"url"</a>:          "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png",
         <a href="#dem-property"                 >"encoding"</a>:     "terrarium",
@@ -218,6 +220,38 @@ The array contains 2 values, which are in order: *`[LONG]`*,*`[LAT]`*.
 The zoom level of the map at startup.
 This is a value from 0 (whole world) to 30.
 The default value is 5, which shows the whole province of BC.
+
+
+### Camera Sub-property
+`"location": { "camera": Object }`
+
+*ESRI 3D and MapLibre (in 3D mode) viewers only.*  Where the camera sits at startup,
+and when the map is reset.  It takes precedence over the extent, center and zoom.
+
+<pre>
+"camera": {
+    "position": { "longitude": -124, "latitude": 41, "z": 2500000 },
+    "tilt":     25.5,
+    "heading":  0,
+    "fov":      55
+}
+</pre>
+
+- `"position"` — the camera's location; `"z"` is its height above sea level in metres.
+- `"tilt"` — degrees from looking straight down.  MapLibre also turns to this tilt when 3D mode is switched on.
+- `"heading"` — degrees clockwise from north.
+- `"fov"` — the diagonal field of view in degrees.
+
+The MapLibre viewer in 2D mode ignores the camera, and uses the extent, center and zoom.
+
+
+## Mode Property
+`"mode": String`
+
+*MapLibre viewer only.*  `"3d"` opens the map in 3D mode, with terrain from the
+[`"dem"` property](#dem-property) and the [camera](#camera-sub-property) of the location.
+The default is `"2d"`.  The `"mode"` tool (`{ "type": "mode", "enabled": true }`)
+adds an actionbar button that switches between the two.
 
 
 ## Dem Property

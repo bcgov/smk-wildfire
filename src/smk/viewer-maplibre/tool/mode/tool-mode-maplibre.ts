@@ -4,6 +4,7 @@
  */
 
 import Tool from '../../../tool'
+import { widgetDefaults } from '../../../mixin/tool-widget/tool-widget'
 import widgetModeRender from './widget-mode.html?vue'
 import './widget-mode.css'
 import { SMK } from '../../../smk-ref'
@@ -60,5 +61,8 @@ const factory = Tool.define( 'ModeTool',
     }
 )
 
-smkRef.TYPE[ 'tool-mode' ] = factory
+// A Config turns it on with { type: 'mode', enabled: true }.
+Tool.register( 'mode', factory, widgetDefaults( {
+    position: 'actionbar', order: 9, icon: 'view_in_ar', title: 'Switch to 3D',
+} ) )
 export default factory
