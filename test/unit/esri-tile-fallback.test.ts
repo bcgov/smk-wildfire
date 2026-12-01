@@ -141,3 +141,44 @@ describe( 'esri-tiled-map basemap', () => {
         expect( src.tiles[ 0 ] ).toBe( SERVICE + '/tile/{z}/{y}/{x}' )
     } )
 } )
+
+describe( 'esri-basemap basemap', () => {
+    const IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
+    const sourceFor = async ( capabilities: string ) => {
+        vi.stubGlobal( 'fetch', vi.fn( () => Promise.resolve( { ok: true, json: () => Promise.resolve( { capabilities } ) } ) ) )
+        const [ spec ]: any = await basemapSpecForConfig( { id: 'imagery-esri', type: 'esri-basemap', key: 'Imagery' } )
+        return spec.source
+    }
+
+    it( 'goes through the fallback when the service has a tilemap, as World Imagery does', async () => {
+        vi.stubGlobal( 'maplibregl', { addProtocol: vi.fn() } )
+
+        const src = await sourceFor( 'Map,Query,Data,Tilemap' )
+
+        expect( src.tiles[ 0 ] ).toBe( FALLBACK_PROTOCOL + '://' + IMAGERY + '/tile/{z}/{y}/{x}' )
+    } )
+
+    it( 'asks the tiles directly when the service has no tilemap', async () => {
+        vi.stubGlobal( 'maplibregl', { addProtocol: vi.fn() } )
+
+        const src = await sourceFor( 'Map,Query,Data' )
+
+        expect( src.tiles[ 0 ] ).toBe( IMAGERY + '/tile/{z}/{y}/{x}' )
+    } )
+} )
+
+describe( 'tilemap cache', () => {
+    it( 'keeps at most 512 blocks, asking an evicted one again', async () => {
+        const fetch = stubService( 19 )
+
+        // Each column 32 apart is its own block.
+        for ( let i = 0; i <= 512; i++ ) await hasTile( SERVICE, '', 19, 0, i * 32 )
+        expect( fetch ).toHaveBeenCalledTimes( 513 )
+
+        await hasTile( SERVICE, '', 19, 0, 512 * 32 )   // newest: still kept
+        expect( fetch ).toHaveBeenCalledTimes( 513 )
+        await hasTile( SERVICE, '', 19, 0, 0 )          // oldest: dropped
+        expect( fetch ).toHaveBeenCalledTimes( 514 )
+    } )
+} )
+

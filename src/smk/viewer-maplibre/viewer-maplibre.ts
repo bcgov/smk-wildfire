@@ -330,6 +330,11 @@ function specForConfig( cfg: any, _map?: any, lookup?: ( id: string ) => any ): 
             return readEsriTileInfo( url.replace( /\/tile\/.*$/, '' ) ).then( ( info: any ) => {
                 const src = spec.source as any
                 if ( !src.attribution && info?.copyrightText ) src.attribution = info.copyrightText
+
+                // World Imagery stops short at zoom 18-19 in remote BC: enlarge its deepest level, not a grey tile.
+                if ( /\bTilemap\b/.test( info?.capabilities || '' ) && registerTileFallback() )
+                    src.tiles = src.tiles.map( fallbackUrl )
+
                 return [ spec ]
             } )
         }
