@@ -967,11 +967,15 @@ ViewerMapLibre.prototype.getView = function () {
     const width   = canvas.clientWidth  || canvas.width
     const height  = canvas.clientHeight || canvas.height
     const vert    = height / 2
+    const horz    = width / 2
 
+    // Measured across the middle of the map. The Leaflet viewer measures at the
+    // left edge, which is the same on a flat map; on a tilted map or a globe the
+    // left edge is a different distance away, and can be off the globe.
     let metersPerPixel = 1
     try {
-        const ll1 = this.map.unproject( [ 0,   vert ] )
-        const ll2 = this.map.unproject( [ 100, vert ] )
+        const ll1 = this.map.unproject( [ horz - 50, vert ] )
+        const ll2 = this.map.unproject( [ horz + 50, vert ] )
         metersPerPixel = ( turf.distance(
             turf.point( [ ll1.lng, ll1.lat ] ),
             turf.point( [ ll2.lng, ll2.lat ] ),
