@@ -19,6 +19,14 @@
     flex-direction: column;
 }
 
+/* The ruler's sizes are content sizes. A host page that makes every box
+   border-box (Bootstrap does) turned each 5px section into all border, and
+   the ruler into one black bar. */
+.smk-scale .smk-ruler .smk-sections,
+.smk-scale .smk-ruler .smk-sections span {
+    box-sizing: content-box;
+}
+
 .smk-scale .smk-ruler .smk-sections {
     border: 1px solid black;
     border-radius: 2px;
