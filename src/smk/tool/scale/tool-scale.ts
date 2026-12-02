@@ -5,6 +5,7 @@
 
 import Tool from '../../tool'
 import scaleRender from './scale.html?vue'
+import { formatScaleNumber } from './format-scale-number'
 import { SMK } from '../../smk-ref'
 import { mountRoot, reactive } from '../../vue'
 
@@ -31,6 +32,7 @@ const factory = Tool.define( 'ScaleTool',
         this.vm = mountRoot( smk.addToStatus( '<div>' ), {
             render: scaleRender,
             data: this.model,
+            methods: { formatScaleNumber },
         } )
 
         smk.$viewer.changedView( () => { self.refresh() } )
