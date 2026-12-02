@@ -61,4 +61,15 @@ describe( 'tool defaults', () => {
             .tools.find( ( t: any ) => t.type === 'identify' )
         expect( identify.command ).toMatchObject( { nearBy: false, select: true, radius: false } )
     } )
+
+    it( 'takes a layers display whose folders have no id, as 1.0 did', () => {
+        const display = [
+            { type: 'folder', title: 'Boundaries', items: [ { id: 'fire-centre' }, { id: 'fire-zone' } ] },
+            { id: 'fire-perimeters', isVisible: true },
+            { type: 'folder', title: 'Weather', items: [ { id: 'radar' } ] },
+        ]
+        const layers = SMK.TYPE.mergeConfigs( [ { tools: [ { type: 'layers', display: JSON.parse( JSON.stringify( display ) ) } ] } ] )
+            .tools.find( ( t: any ) => t.type === 'layers' )
+        expect( layers.display ).toEqual( display )
+    } )
 } )

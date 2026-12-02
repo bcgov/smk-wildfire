@@ -12,21 +12,31 @@ export const FALLBACK_PROTOCOL = 'smk-esri-fallback'
 const BLOCK = 32
 // Further up, the part of the tile to enlarge is under one pixel.
 const MAX_STEPS = 8
+// Tilemap blocks and decoded ancestor tiles kept; the oldest go first.
+const MAX_BLOCKS    = 512
+const MAX_ANCESTORS = 64
 
-let blocks: Record<string, Promise<any>> = {}
+let blocks = new Map<string, Promise<any>>()
 let ancestors = new Map<string, Promise<ImageBitmap>>()
 let registered = false
 
 /** Tests stub different answers at one url, so they need clean caches. */
-export function resetTileFallback(): void { blocks = {}; ancestors = new Map() }
+export function resetTileFallback(): void { blocks = new Map(); ancestors = new Map() }
+
+/** Keeps at most `max` entries, dropping the oldest. */
+function remember<T>( cache: Map<string, T>, key: string, value: T, max: number ): T {
+    cache.set( key, value )
+    if ( cache.size > max ) cache.delete( cache.keys().next().value! )
+    return value
+}
 
 /** True or false from the tilemap; null when it has no answer, so the tile is asked as before. */
 export function hasTile( service: string, query: string, z: number, y: number, x: number ): Promise<boolean | null> {
     const url = `${ service }/tilemap/${ z }/${ y - y % BLOCK }/${ x - x % BLOCK }/${ BLOCK }/${ BLOCK }${ query }`
-    if ( !blocks[ url ] )
-        blocks[ url ] = fetch( url ).then( r => r.ok ? r.json() : null ).catch( () => null )
+    const block = blocks.get( url )
+        ?? remember( blocks, url, fetch( url ).then( r => r.ok ? r.json() : null ).catch( () => null ), MAX_BLOCKS )
 
-    return blocks[ url ].then( ( b: any ) => {
+    return block.then( ( b: any ) => {
         const at = b?.location
         if ( !b?.valid || !Array.isArray( b.data ) || !at ) return null
         const row = y - at.top, col = x - at.left
@@ -59,11 +69,10 @@ export function registerTileFallback(): boolean {
 /** One fetch and decode for all the tiles that enlarge the same ancestor. */
 function ancestor( url: string ): Promise<ImageBitmap> {
     if ( !ancestors.has( url ) ) {
-        ancestors.set( url, fetch( url )
+        const image = remember( ancestors, url, fetch( url )
             .then( r => { if ( !r.ok ) throw new Error( 'HTTP ' + r.status + ' for ' + url ); return r.blob() } )
-            .then( b => createImageBitmap( b ) ) )
-        ancestors.get( url )!.catch( () => ancestors.delete( url ) )
-        if ( ancestors.size > 64 ) ancestors.delete( ancestors.keys().next().value! )
+            .then( b => createImageBitmap( b ) ), MAX_ANCESTORS )
+        image.catch( () => ancestors.delete( url ) )
     }
     return ancestors.get( url )!
 }

@@ -20,3 +20,8 @@
     background-color: transparent;
     cursor: default;
 }
+
+/* Space behind the globe (viewer.globe, in 3D mode). */
+.smk-map-frame .smk-viewer.smk-globe {
+    background-color: #050a18;
+}

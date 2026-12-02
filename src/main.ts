@@ -228,6 +228,8 @@ import './smk/viewer-esri3d/layer/layer-cluster-esri3d'
 import './smk/viewer-esri3d/layer/layer-esri-dynamic-esri3d'
 import './smk/viewer-esri3d/layer/layer-vector-esri3d'
 import './smk/viewer-esri3d/layer/layer-wms-esri3d'
+import './smk/viewer-esri3d/layer/layer-esri-tiled-esri3d'
+import './smk/viewer-esri3d/layer/layer-vector-tile-esri3d'
 import './smk/viewer-maplibre/viewer-maplibre'
 
 // ---------------------------------------------------------------------------

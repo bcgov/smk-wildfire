@@ -12,6 +12,7 @@
  *   Layer['esri-dynamic']  — EsriDynamicLayer
  *   Layer['esri-feature']  — EsriFeatureLayer
  *   Layer['esri-tiled']    — EsriTiledLayer
+ *   Layer['vector-tile']   — VectorTileLayer
  *   Layer['cluster']       — ClusterLayer
  */
 
@@ -492,6 +493,10 @@ class EsriTiledLayer extends Layer {
 // ClusterLayer
 // ---------------------------------------------------------------------------
 
+// An Esri vector tile layer, named by its ArcGIS Online portal item (`itemId`).
+// Only the esri3d viewer draws it, as in SMK 1.0.
+class VectorTileLayer extends Layer {}
+
 class ClusterLayer extends Layer {
     constructor( config: any ) {
         super( config )
@@ -509,6 +514,7 @@ class ClusterLayer extends Layer {
 ;( Layer as any )[ 'esri-feature' ]  = EsriFeatureLayer
 ;( Layer as any )[ 'esri-tiled' ]    = EsriTiledLayer
 ;( Layer as any )[ 'cluster' ]       = ClusterLayer
+;( Layer as any )[ 'vector-tile' ]   = VectorTileLayer
 
 // ---------------------------------------------------------------------------
 // Exports
@@ -521,4 +527,5 @@ export {
     EsriFeatureLayer,
     EsriTiledLayer,
     ClusterLayer,
+    VectorTileLayer,
 }

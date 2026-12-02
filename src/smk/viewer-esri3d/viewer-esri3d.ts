@@ -71,6 +71,9 @@ ViewerEsri3d.prototype.initialize = function ( smk: any ) {
     E.core.watchUtils.whenTrue(  self.view, 'stationary', function () { self.changedView( { operation: 'move', after: 'end'   } ) } )
     E.core.watchUtils.whenFalse( self.view, 'stationary', function () { self.changedView( { operation: 'move', after: 'start' } ) } )
     self.changedView( {} )
+    // The Tools start before the SceneView is ready, so getView has nothing yet.
+    // 1.0 loaded each Tool's file first, which gave the view time.
+    self.view.when( function () { self.changedView( {} ) } )
 
     self.finishedLoading( function () {
         self.map.layers.forEach( function ( ly: any ) {
@@ -112,7 +115,8 @@ ViewerEsri3d.prototype.screenToGroundDistance = function ( pt1: any, pt2: any ) 
 }
 
 ViewerEsri3d.prototype.getView = function ( location?: any ) {
-    if ( !this.view.center ) return
+    // The SceneView has a center as soon as it is made, but no extent until it is ready.
+    if ( !this.view.center || !this.view.extent ) return
 
     const E  = smkRef.TYPE.Esri3d
     const ex = E.geometry.support.webMercatorUtils.webMercatorToGeographic( this.view.extent )

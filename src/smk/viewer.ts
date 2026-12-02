@@ -58,6 +58,10 @@ const ViewerEvent = SMKEvent.define( [
 /** How long a refresh waits for the layers to finish loading. */
 const LOADING_WAIT_MS = 30000
 
+
+/** CSS defines 1mm as 96 / 25.4 px. */
+const CSS_PIXELS_PER_MM = 96 / 25.4
+
 export class Viewer {
     // Loading state (accessor — fires startedLoading / finishedLoading events)
     loading: boolean   // defined via Object.defineProperty
@@ -859,10 +863,13 @@ export class Viewer {
     // -------------------------------------------------------------------------
 
     pixelsToMillimeters( pixels: number ): number {
+        // Measured unseen but laid out: an element with display:none measures 0,
+        // which made every pixel a millimetre and the scale factor 3.8 times too small.
+        // SMK 1.0 measured with jQuery's height(), which lays a hidden element out first.
         const el = document.createElement( 'div' )
-        el.style.cssText = 'height:1mm; display:none'
+        el.style.cssText = 'position:absolute; visibility:hidden; height:1mm; width:1px'
         document.body.appendChild( el )
-        const pixPerMm = el.getBoundingClientRect().height || 1
+        const pixPerMm = el.getBoundingClientRect().height || CSS_PIXELS_PER_MM
         document.body.removeChild( el )
         return pixels / pixPerMm
     }
